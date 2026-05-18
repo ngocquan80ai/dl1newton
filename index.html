@@ -1,0 +1,468 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Học liệu Tương tác - Bài 14: Định luật 1 Newton</title>
+
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+    
+    <script>
+        window.MathJax = {
+            tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath: [['$$', '$$'], ['\\[', '\\]']] },
+            startup: { typeset: false }
+        };
+    </script>
+    <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+
+    <style>
+        .passenger {
+            transition: transform 0.3s ease-in-out;
+            transform-origin: 50% 80%;
+        }
+        @keyframes carShake {
+            0% { transform: translateY(0px); }
+            50% { transform: translateY(-2px); }
+            100% { transform: translateY(0px); }
+        }
+        .car-running {
+            animation: carShake 0.2s infinite;
+        }
+        @keyframes moveRoad {
+            0% { transform: translateX(0); }
+            100% { transform: translateX(-40px); }
+        }
+        .fade-enter-active, .fade-leave-active {
+            transition: opacity 0.3s ease, transform 0.3s ease;
+        }
+        .fade-enter-from, .fade-leave-to {
+            opacity: 0;
+            transform: translateY(-5px);
+        }
+    </style>
+</head>
+<body class="bg-blue-50 font-sans min-h-screen text-gray-800 p-4 md:p-8">
+
+    <div id="app" class="max-w-5xl mx-auto bg-white rounded-xl shadow-lg overflow-hidden">
+        
+        <header class="bg-blue-700 text-white p-6 text-center">
+            <h1 class="text-2xl md:text-3xl font-bold">BÀI 14: ĐỊNH LUẬT 1 NEWTON</h1>
+            <p class="text-blue-100 mt-2">Vật lí 10 - Kết nối tri thức với cuộc sống</p>
+        </header>
+
+        <nav class="flex border-b border-gray-200 bg-gray-50 overflow-x-auto">
+            <button v-for="tab in tabs" :key="tab.id" @click="changeTab(tab.id)"
+                :class="['px-6 py-4 font-semibold text-sm md:text-base whitespace-nowrap transition-colors duration-200 focus:outline-none', 
+                         currentTab === tab.id ? 'text-blue-700 border-b-4 border-blue-700 bg-white' : 'text-gray-500 hover:text-blue-500 hover:bg-gray-100']">
+                {{ tab.title }}
+            </button>
+        </nav>
+
+        <main class="p-6 md:p-8 min-h-[500px]">
+
+            <div v-show="currentTab === 'tab1'">
+                <h2 class="text-xl font-bold text-blue-700 mb-4 border-l-4 border-blue-500 pl-3">Khởi động: Nhận diện Chân lý & Ngộ nhận</h2>
+                <p class="mb-6 italic text-gray-600">Hãy kéo các thẻ nhận định ở bên dưới và thả vào đúng vùng tư duy tương ứng.</p>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
+                    <div class="bg-orange-50 border-2 border-dashed border-orange-300 rounded-lg p-4"
+                         @dragover.prevent @drop="onDrop($event, 'zone_aristotle')">
+                        <h3 class="text-center font-bold text-orange-700 mb-4">❌ Ngộ nhận của Aristotle</h3>
+                        <div class="min-h-[100px] flex flex-col gap-3">
+                            <div v-for="item in getItemsByZone('zone_aristotle')" :key="item.id"
+                                 draggable="true" @dragstart="onDragStart($event, item)"
+                                 :class="['p-3 bg-white rounded shadow text-sm font-medium border-l-4 cursor-grab active:cursor-grabbing', checkItemCorrect(item) ? 'border-green-500 text-green-700' : 'border-red-500 text-red-700']">
+                                {{ item.text }}
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="bg-green-50 border-2 border-dashed border-green-300 rounded-lg p-4"
+                         @dragover.prevent @drop="onDrop($event, 'zone_newton')">
+                        <h3 class="text-center font-bold text-green-700 mb-4">✅ Khoa học Galileo - Newton</h3>
+                        <div class="min-h-[100px] flex flex-col gap-3">
+                            <div v-for="item in getItemsByZone('zone_newton')" :key="item.id"
+                                 draggable="true" @dragstart="onDragStart($event, item)"
+                                 :class="['p-3 bg-white rounded shadow text-sm font-medium border-l-4 cursor-grab active:cursor-grabbing', checkItemCorrect(item) ? 'border-green-500 text-green-700' : 'border-red-500 text-red-700']">
+                                {{ item.text }}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="bg-gray-100 rounded-lg p-4 border border-gray-200"
+                     @dragover.prevent @drop="onDrop($event, 'bank')">
+                    <h3 class="font-bold text-gray-600 mb-3 text-sm uppercase">Ngân hàng thẻ (Kéo từ đây)</h3>
+                    <div class="flex flex-wrap gap-3 min-h-[50px]">
+                        <div v-for="item in getItemsByZone('bank')" :key="item.id"
+                             draggable="true" @dragstart="onDragStart($event, item)"
+                             class="p-3 bg-white border border-gray-300 rounded shadow-sm text-sm font-medium cursor-grab active:cursor-grabbing hover:border-blue-400">
+                            {{ item.text }}
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div v-show="currentTab === 'tab2'">
+                <h2 class="text-xl font-bold text-blue-700 mb-4 border-l-4 border-blue-500 pl-3">Định luật 1 Newton & Quán tính</h2>
+                
+                <div class="space-y-6">
+                    <div class="bg-white border border-blue-100 shadow-sm rounded-lg p-5">
+                        <h3 class="font-bold text-lg text-blue-800 mb-2">1. Định luật 1 Newton</h3>
+                        <p class="text-gray-700 leading-relaxed text-justify">
+                            "Nếu một vật không chịu tác dụng của lực nào hoặc chịu tác dụng của các lực có hợp lực bằng không, thì vật đang đứng yên sẽ tiếp tục đứng yên, đang chuyển động sẽ tiếp tục chuyển động thẳng đều."
+                        </p>
+                        
+                        <div class="mt-4 text-center">
+                            <button @click="toggleFormula" class="bg-blue-100 text-blue-700 px-6 py-2 rounded font-bold hover:bg-blue-200 transition-colors shadow-sm focus:outline-none">
+                                {{ showFormula ? 'Đóng biểu thức Toán học' : 'Khám phá biểu thức Toán học' }}
+                            </button>
+                            
+                            <transition name="fade">
+                                <div v-show="showFormula" class="mt-4 p-4 bg-gray-50 rounded border border-gray-200 text-left">
+                                    <div v-pre>
+                                        <p class="font-semibold text-gray-600 mb-2 text-center">Điều kiện cân bằng lực:</p>
+                                        $$ \vec{F}_{hl} = \vec{F}_1 + \vec{F}_2 + ... = \vec{0} $$
+                                        <p class="mt-2 text-gray-700 text-center">Khi đó gia tốc $ \vec{a} = \vec{0} $ dẫn đến vận tốc $ \vec{v} = \text{const} $ (không đổi).</p>
+                                    </div>
+                                </div>
+                            </transition>
+                        </div>
+                    </div>
+
+                    <div class="bg-white border border-green-100 shadow-sm rounded-lg p-5">
+                        <h3 class="font-bold text-lg text-green-800 mb-2">2. Quán tính</h3>
+                        <p class="text-gray-700 leading-relaxed text-justify mb-2">
+                            <strong>Quán tính</strong> là tính chất bảo toàn trạng thái đứng yên hay chuyển động của vật.
+                        </p>
+                        <ul class="list-disc pl-5 text-gray-700 space-y-1">
+                            <li>Do có quán tính mà mọi vật có xu hướng bảo toàn vận tốc cả về <strong>hướng</strong> và <strong>độ lớn</strong>.</li>
+                            <li>Định luật 1 Newton còn được gọi là <em>định luật quán tính</em>.</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+
+            <div v-show="currentTab === 'tab3'">
+                <h2 class="text-xl font-bold text-blue-700 mb-4 border-l-4 border-blue-500 pl-3">Phòng thí nghiệm ảo: Quan sát Quán tính</h2>
+                <p class="mb-6 text-gray-600">Hãy điều khiển xe và quan sát sự thay đổi tư thế của hành khách (màu đen) khi xe thay đổi trạng thái chuyển động đột ngột.</p>
+                
+                <div class="max-w-3xl mx-auto bg-gray-50 border border-gray-200 rounded-xl p-6 shadow-sm">
+                    
+                    <div class="relative h-64 border-b-4 border-gray-800 overflow-hidden bg-sky-50 rounded-lg flex items-end justify-center pb-2 shadow-inner">
+                        <svg :class="['w-72 h-36 z-10', simState === 'running' ? 'car-running' : '']" viewBox="0 0 200 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+                            <path d="M20 90 L180 90 L180 50 L140 20 L50 20 L20 50 Z" fill="#3B82F6" stroke="#1E3A8A" stroke-width="2"/>
+                            <path d="M60 25 L130 25 L160 50 L30 50 Z" fill="#BFDBFE" stroke="#1E3A8A" stroke-width="2"/>
+                            
+                            <g class="passenger" :style="{ transform: `rotate(${passengerAngle}deg)` }">
+                                <circle cx="100" cy="40" r="10" fill="#1F2937" /> <line x1="100" y1="50" x2="100" y2="80" stroke="#1F2937" stroke-width="4" stroke-linecap="round"/> </g>
+
+                            <circle cx="50" cy="90" r="15" fill="#374151" stroke="#111827" stroke-width="3"/>
+                            <circle cx="50" cy="90" r="5" fill="#D1D5DB" />
+                            <circle cx="150" cy="90" r="15" fill="#374151" stroke="#111827" stroke-width="3"/>
+                            <circle cx="150" cy="90" r="5" fill="#D1D5DB" />
+                        </svg>
+                        
+                        <div v-show="simState === 'running'" class="absolute bottom-0 w-full h-1.5 bg-white opacity-60 border-dashed border-b-4 border-white" :style="{ animation: `moveRoad ${30 / Math.max(currentVelocity, 1)}s linear infinite` }"></div>
+                    </div>
+
+                    <div class="mt-8">
+                        <div class="flex justify-between items-center mb-6 bg-white p-4 rounded-lg border border-gray-200">
+                            <div class="text-center w-1/2 border-r border-gray-200">
+                                <span class="block text-sm text-gray-500 uppercase tracking-wide">Vận tốc hiện tại</span>
+                                <span class="text-2xl font-bold text-blue-600">{{ currentVelocity.toFixed(1) }} m/s</span>
+                            </div>
+                            <div class="text-center w-1/2">
+                                <span class="block text-sm text-gray-500 uppercase tracking-wide">Trạng thái lực</span>
+                                <span :class="['text-xl font-bold', acceleration === 0 ? 'text-gray-600' : (acceleration > 0 ? 'text-green-600' : 'text-red-600')]">
+                                    {{ acceleration === 0 ? 'Cân bằng' : (acceleration > 0 ? 'Lực đẩy tới' : 'Lực hãm (Phanh)') }}
+                                </span>
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
+                            <button @click="startSimulation" :disabled="simState === 'running' || currentVelocity >= SIM_CONFIG.MAX_SPEED" class="bg-blue-600 hover:bg-blue-700 disabled:bg-blue-300 disabled:cursor-not-allowed text-white py-3 rounded-lg font-bold transition shadow-sm">
+                                🚀 Khởi hành
+                            </button>
+                            <button @click="brake" :disabled="currentVelocity <= 0 || simState !== 'running'" class="bg-red-500 hover:bg-red-600 disabled:bg-red-300 disabled:cursor-not-allowed text-white py-3 rounded-lg font-bold transition shadow-sm">
+                                🛑 Phanh gấp
+                            </button>
+                            <button @click="accelerate" :disabled="currentVelocity >= SIM_CONFIG.MAX_SPEED || simState !== 'running'" class="bg-green-500 hover:bg-green-600 disabled:bg-green-300 disabled:cursor-not-allowed text-white py-3 rounded-lg font-bold transition shadow-sm">
+                                ⏩ Đạp ga
+                            </button>
+                            <button @click="resetSimulation" class="bg-gray-700 hover:bg-gray-800 text-white py-3 rounded-lg font-bold transition shadow-sm">
+                                🔄 Khôi phục
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div v-show="currentTab === 'tab4'">
+                <h2 class="text-xl font-bold text-blue-700 mb-4 border-l-4 border-blue-500 pl-3">Trắc nghiệm: Phá vỡ Ngộ nhận</h2>
+                
+                <div class="flex flex-col lg:flex-row gap-6">
+                    <div class="w-full lg:w-1/3">
+                        <div class="grid grid-cols-4 lg:grid-cols-2 gap-3">
+                            <button v-for="(q, index) in questions" :key="index"
+                                @click="selectQuestion(index)"
+                                :class="['py-3 px-2 rounded-lg font-bold border transition-colors focus:outline-none', 
+                                         currentQIndex === index ? 'bg-blue-600 text-white border-blue-700 shadow-md' : 'bg-white text-gray-600 hover:bg-blue-50 border-gray-300']">
+                                Câu {{ index + 1 }}
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="w-full lg:w-2/3 bg-white border border-gray-200 rounded-lg p-6 shadow-sm min-h-[300px]">
+                        <h3 class="text-lg font-bold text-gray-800 mb-4">{{ questions[currentQIndex].question }}</h3>
+                        
+                        <div class="space-y-3">
+                            <button v-for="opt in questions[currentQIndex].options" :key="opt.id"
+                                @click="answerQuestion(opt)"
+                                :class="['w-full text-left p-4 rounded-lg border-2 transition-all duration-200 focus:outline-none', getOptionClass(opt)]">
+                                <span class="font-bold mr-2">{{ opt.id }}.</span> {{ opt.text }}
+                            </button>
+                        </div>
+
+                        <transition name="fade">
+                            <div v-if="questions[currentQIndex].selectedOption" 
+                                 :class="['mt-6 p-4 rounded-lg border-l-4', questions[currentQIndex].selectedOption.isCorrect ? 'bg-green-50 border-green-500' : 'bg-red-50 border-red-500']">
+                                <h4 :class="['font-bold mb-1 flex items-center', questions[currentQIndex].selectedOption.isCorrect ? 'text-green-800' : 'text-red-800']">
+                                    <span v-if="questions[currentQIndex].selectedOption.isCorrect" class="mr-2">🎉 Chính xác!</span>
+                                    <span v-else class="mr-2">💡 Phân tích tư duy:</span>
+                                </h4>
+                                <p :class="questions[currentQIndex].selectedOption.isCorrect ? 'text-green-700' : 'text-red-700'" 
+                                   v-html="questions[currentQIndex].selectedOption.feedback"></p>
+                            </div>
+                        </transition>
+                    </div>
+                </div>
+            </div>
+
+        </main>
+    </div>
+
+    <script>
+        const { createApp } = Vue;
+
+        // Cấu hình vật lý cơ bản cho mô phỏng
+        const SIM_CONFIG = {
+            DEFAULT_SPEED: 15,
+            MAX_SPEED: 30,
+            BRAKE_ACCEL: -12, // Lực phanh mạnh
+            BRAKE_ANGLE: 35,  // Chúi về trước
+            ACCEL_ACCEL: 8,   // Lực ga
+            ACCEL_ANGLE: -25  // Ngả về sau
+        };
+
+        createApp({
+            data() {
+                return {
+                    SIM_CONFIG, 
+                    
+                    tabs: [
+                        { id: 'tab1', title: '1. Khởi động' },
+                        { id: 'tab2', title: '2. Lý thuyết' },
+                        { id: 'tab3', title: '3. Mô phỏng' },
+                        { id: 'tab4', title: '4. Trắc nghiệm' }
+                    ],
+                    currentTab: 'tab1',
+                    showFormula: false, 
+
+                    dragItems: [
+                        { id: 'i1', text: 'Vật chỉ chuyển động khi có lực tác dụng, ngừng đẩy vật sẽ dừng lại.', matchId: 'zone_aristotle', currentZone: 'bank' },
+                        { id: 'i2', text: 'Nếu không có ma sát, một hòn bi lăn trên mặt phẳng ngang sẽ lăn mãi mãi.', matchId: 'zone_newton', currentZone: 'bank' },
+                        { id: 'i3', text: 'Lực là nguyên nhân duy trì chuyển động.', matchId: 'zone_aristotle', currentZone: 'bank' },
+                        { id: 'i4', text: 'Nếu hợp lực tác dụng lên vật bằng 0, vật đang chuyển động sẽ tiếp tục chuyển động thẳng đều.', matchId: 'zone_newton', currentZone: 'bank' }
+                    ],
+
+                    simState: 'stopped',
+                    currentVelocity: SIM_CONFIG.DEFAULT_SPEED,
+                    acceleration: 0,
+                    passengerAngle: 0,
+
+                    currentQIndex: 0,
+                    questions: [
+                        {
+                            question: "Một quyển sách đang nằm yên trên mặt bàn. Ta đẩy nó thì nó mới dịch chuyển và khi ngừng đẩy thì nó dừng lại. Nguyên nhân chính làm quyển sách dừng lại là gì?",
+                            selectedOption: null,
+                            options: [
+                                { id: 'A', text: 'Do quyển sách có quán tính.', isCorrect: false, feedback: '<b>Lỗi ngộ nhận.</b> Quán tính có xu hướng DUY TRÌ vận tốc, không phải làm vật dừng lại.' },
+                                { id: 'B', text: 'Do lực đẩy đã hết.', isCorrect: false, feedback: '<b>Lỗi ngộ nhận kiểu Aristotle!</b> Lực đẩy hết đi không có nghĩa là vật phải dừng. Vật dừng là do có lực khác cản lại.' },
+                                { id: 'C', text: 'Do có lực ma sát tác dụng.', isCorrect: true, feedback: 'Bạn đã hiểu đúng bản chất! <b>Lực ma sát</b> chính là tác nhân (ngoại lực) làm thay đổi trạng thái chuyển động của vật.' },
+                                { id: 'D', text: 'Do không có hợp lực bằng không.', isCorrect: false, feedback: '<b>Lỗi logic.</b> Lời giải thích này chung chung và chưa chỉ ra được tác nhân vật lý cụ thể (lực nào) trong tình huống thực tế này.' }
+                            ]
+                        },
+                        {
+                            question: "Khi một ô tô đột ngột rẽ nhanh sang trái thì người ngồi trong xe sẽ như thế nào?",
+                            selectedOption: null,
+                            options: [
+                                { id: 'A', text: 'Ngả người về sau.', isCorrect: false, feedback: '<b>Sai.</b> Hiện tượng ngả về sau xảy ra khi xe đột ngột tăng tốc thẳng.' },
+                                { id: 'B', text: 'Chúi người về phía trước.', isCorrect: false, feedback: '<b>Sai.</b> Hiện tượng chúi về trước xảy ra khi xe phanh gấp.' },
+                                { id: 'C', text: 'Ngả người sang bên phải.', isCorrect: true, feedback: '<b>Chính xác!</b> Do quán tính, cơ thể người có xu hướng bảo toàn hướng chuyển động thẳng cũ, trong khi sàn xe rẽ trái, tạo cảm giác bị ép sang phải.' },
+                                { id: 'D', text: 'Ngả người sang bên trái.', isCorrect: false, feedback: '<b>Lỗi cảm giác không gian.</b> Quán tính là xu hướng giữ nguyên hướng chuyển động ban đầu, do đó người không thể "hùa" theo hướng xe rẽ được.' }
+                            ]
+                        },
+                        {
+                            question: "Một vật đang chuyển động với vận tốc 3 m/s dưới tác dụng của các lực. Nếu bỗng nhiên tất cả các lực này mất đi thì:",
+                            selectedOption: null,
+                            options: [
+                                { id: 'A', text: 'Vật dừng lại ngay.', isCorrect: false, feedback: '<b>Bẫy tư duy!</b> Định luật 1 Newton khẳng định nếu không có lực tác dụng, vật đang chuyển động sẽ tiếp tục chuyển động.' },
+                                { id: 'B', text: 'Vật đổi hướng chuyển động.', isCorrect: false, feedback: '<b>Sai.</b> Không có lực nào tác dụng thì không có nguyên nhân nào làm thay đổi hướng chuyển động của vật.' },
+                                { id: 'C', text: 'Vật chuyển động chậm dần rồi dừng lại.', isCorrect: false, feedback: '<b>Lỗi ngộ nhận thực tế.</b> Bạn đang nghĩ đến việc có lực ma sát. Dữ kiện "các lực mất đi" nghĩa là không còn lực cản nào cả.' },
+                                { id: 'D', text: 'Vật tiếp tục chuyển động theo hướng cũ với vận tốc 3 m/s.', isCorrect: true, feedback: '<b>Rất tốt!</b> Vật sẽ chuyển động thẳng đều mãi mãi nhờ có <b>quán tính</b>.' }
+                            ]
+                        },
+                        {
+                            question: "Để tra đầu búa vào cán, thao tác nào sau đây là ứng dụng của quán tính?",
+                            selectedOption: null,
+                            options: [
+                                { id: 'A', text: 'Đập mạnh đầu búa xuống đất.', isCorrect: false, feedback: '<b>Lỗi logic.</b> Nếu đập đầu búa xuống đất, đầu búa bị giữ lại, cán búa tiếp tục đi xuống theo quán tính có thể làm nới lỏng thêm.' },
+                                { id: 'B', text: 'Đập mạnh cán búa xuống đất.', isCorrect: true, feedback: '<b>Chính xác!</b> Khi cán búa chạm đất và dừng lại đột ngột, đầu búa nặng vẫn tiếp tục chuyển động đi xuống do quán tính và ngập sâu vào cán.' },
+                                { id: 'C', text: 'Dùng tay ép chặt đầu búa vào cán.', isCorrect: false, feedback: 'Đây là dùng tĩnh lực ép cơ học, không lợi dụng được tính chất bảo toàn vận tốc (quán tính) trong chuyển động.' },
+                                { id: 'D', text: 'Nung nóng cán búa rồi lắp vào.', isCorrect: false, feedback: 'Đây là ứng dụng của hiện tượng nở vì nhiệt của chất rắn, hoàn toàn không liên quan đến quán tính động lực học.' }
+                            ]
+                        }
+                    ]
+                };
+            },
+            mounted() {
+                this.animationFrameId = null;
+                this.lastPhysicsTime = null;
+
+                this.$nextTick(() => {
+                    this.renderMath();
+                    // Tự động khởi động mô phỏng khi vừa vào
+                    this.startSimulation();
+                });
+            },
+            beforeUnmount() {
+                if (this.animationFrameId) {
+                    cancelAnimationFrame(this.animationFrameId);
+                }
+            },
+            methods: {
+                changeTab(tabId) {
+                    this.currentTab = tabId;
+                    this.renderMath();
+                },
+
+                toggleFormula() {
+                    this.showFormula = !this.showFormula;
+                    this.renderMath();
+                },
+
+                renderMath() {
+                    this.$nextTick(() => {
+                        if (window.MathJax && typeof window.MathJax.typesetPromise === "function") {
+                            window.MathJax.typesetPromise().catch(console.error);
+                        }
+                    });
+                },
+
+                getItemsByZone(zoneId) {
+                    return this.dragItems.filter(item => item.currentZone === zoneId);
+                },
+                onDragStart(event, item) {
+                    event.dataTransfer.setData('itemId', item.id);
+                },
+                onDrop(event, targetZone) {
+                    const itemId = event.dataTransfer.getData('itemId');
+                    const item = this.dragItems.find(i => i.id === itemId);
+                    if (!item) return;
+                    item.currentZone = targetZone;
+                },
+                checkItemCorrect(item) {
+                    if(item.currentZone === 'bank') return null;
+                    return item.currentZone === item.matchId;
+                },
+                
+                startSimulation() {
+                    if (this.simState === 'running') return;
+                    
+                    this.simState = 'running';
+                    this.lastPhysicsTime = performance.now();
+                    this.animationFrameId = requestAnimationFrame(this.physicsLoop);
+                },
+
+                physicsLoop(timestamp) {
+                    if (this.simState !== 'running') return;
+
+                    let dt = (timestamp - this.lastPhysicsTime) / 1000;
+                    if (dt > 0.1) dt = 0.1; // Capped delta time
+                    
+                    this.lastPhysicsTime = timestamp;
+
+                    let newV = this.currentVelocity + (this.acceleration * dt);
+                    
+                    if (newV <= 0) {
+                        newV = 0;
+                        this.setAccelerationState(0, 0); 
+                        this.simState = 'stopped';
+                        cancelAnimationFrame(this.animationFrameId);
+                        this.animationFrameId = null;
+                        this.currentVelocity = newV;
+                        return; // Ngắt loop
+                    } else if (newV >= SIM_CONFIG.MAX_SPEED) {
+                        newV = SIM_CONFIG.MAX_SPEED;
+                        this.setAccelerationState(0, 0); 
+                    }
+
+                    this.currentVelocity = newV;
+                    this.animationFrameId = requestAnimationFrame(this.physicsLoop);
+                },
+
+                setAccelerationState(accelValue, angleValue) {
+                    this.acceleration = accelValue;
+                    this.passengerAngle = angleValue;
+                },
+
+                brake() {
+                    // Cập nhật gia tốc phanh lập tức
+                    this.setAccelerationState(SIM_CONFIG.BRAKE_ACCEL, SIM_CONFIG.BRAKE_ANGLE);
+                },
+                
+                accelerate() {
+                    // Cập nhật gia tốc tiến lập tức
+                    this.setAccelerationState(SIM_CONFIG.ACCEL_ACCEL, SIM_CONFIG.ACCEL_ANGLE);
+                },
+                
+                resetSimulation() {
+                    if (this.animationFrameId) {
+                        cancelAnimationFrame(this.animationFrameId);
+                        this.animationFrameId = null;
+                    }
+                    
+                    this.simState = 'stopped';
+                    this.currentVelocity = SIM_CONFIG.DEFAULT_SPEED;
+                    this.setAccelerationState(0, 0);
+                },
+
+                selectQuestion(index) {
+                    this.currentQIndex = index;
+                },
+
+                answerQuestion(option) {
+                    this.questions = this.questions.map((q, index) => {
+                        if (index !== this.currentQIndex) return q;
+                        return {
+                            ...q,
+                            selectedOption: option
+                        };
+                    });
+                },
+                
+                getOptionClass(opt) {
+                    const selected = this.questions[this.currentQIndex].selectedOption;
+                    if (!selected) return 'bg-white border-gray-300 hover:border-blue-400 hover:bg-blue-50';
+                    if (selected.id === opt.id) {
+                        return opt.isCorrect ? 'bg-green-100 border-green-600 text-green-900' : 'bg-red-100 border-red-600 text-red-900';
+                    }
+                    return 'bg-gray-50 border-gray-200 opacity-50';
+                }
+            }
+        }).mount('#app');
+    </script>
+</body>
+</html>
